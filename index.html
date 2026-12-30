@@ -190,9 +190,10 @@
       <p class="subhead">结算清单补充字段（选填，不填的按文本推断并提醒）</p>
       <div class="fieldgrid">
         <div class="field"><label for="fAge">年龄（岁）</label><input id="fAge" type="number" min="0" max="120" inputmode="numeric" placeholder="如 68"></div>
-        <div class="field"><label for="fIcu">ICU 合计时长（小时）</label><input id="fIcu" type="number" min="0" inputmode="decimal" placeholder="进出 ICU 累计"></div>
+        <div class="field"><label for="fIcu">ICU 合计时长（小时）</label><input id="fIcu" type="number" min="0" inputmode="decimal" placeholder="进出 ICU 累计，新生儿结尾8为>120h"></div>
         <div class="field"><label for="fVent">有创呼吸机时长（小时）</label><input id="fVent" type="number" min="0" inputmode="decimal" placeholder="仅气管插管/切开，累计"></div>
         <div class="field"><label for="fStay">实际住院天数</label><input id="fStay" type="number" min="0" inputmode="numeric" placeholder="如 7"></div>
+        <div class="field"><label for="fNbWeight">新生儿入院体重（g）</label><input id="fNbWeight" type="number" min="0" inputmode="numeric" placeholder="如 1450，呼吸机支持必填"></div>
         <div class="field"><label for="fRehosp">31 天内再住院计划（必填）</label>
           <select id="fRehosp"><option value="">未填写</option><option value="1">1 · 无</option><option value="2">2 · 有</option></select></div>
         <div class="field"><label for="fRehospPurpose">再住院目的（选「有」必填）</label><input id="fRehospPurpose" type="text" placeholder="如 择期行胆囊切除术"></div>
@@ -217,7 +218,7 @@
       </div>
       <button class="btn primary big" id="analyzeBtn" type="button">开始检查 →</button>
     </div>
-    <p class="foot">本工具只做完整性提醒和编码推荐，推荐的是最准确的编码，不按报销高低排序。<br>质控规则依据《医保结算清单填写规范》（核工业四一六医院医保部，2025-10）与 2026 年四川 DRG 分组优化解读；编码库为医保2.0（2021版），填报前核对近年调整码并经医生确认。</p>
+    <p class="foot">本工具只做完整性提醒和编码推荐，推荐的是最准确的编码，不按报销高低排序。<br>质控规则依据《医保结算清单填写规范》（核工业四一六医院医保部，2025-10）、2026 年四川 DRG 分组优化解读与《2026年新版四川省医保DRG侧重点要义》（核工业四一六医院医疗质量管理科）；编码库为医保2.0（2021版），填报前核对近年调整码并经医生确认。</p>
   </section>
 
   <!-- ② 完整性检查 -->
@@ -284,7 +285,7 @@
     <div id="codeBody" style="display:none">
       <div class="card">
         <h2>主要诊断推荐</h2>
-        <p class="sub">主要诊断选择原则：选危害最大、消耗医疗资源最多者；病因诊断优先；外科选手术治疗的疾病；症状体征、V/Z 码、疑似诊断不能作主要诊断（误用进 000 组未入组）。只推荐最准确的，不按报销高低排。编码已细化到医保版细码，细分不确定的点「选细码」从候选里确认。</p>
+        <p class="sub">主要诊断选择原则：选危害最大、消耗医疗资源最多者；病因诊断优先；外科选手术治疗的疾病；症状体征、V/Z 码、疑似诊断不能作主要诊断（误用进 000 组未入组；肿瘤化疗/靶向/免疫治疗的 Z51.1/Z51.8 治疗类编码除外，见质控提醒）。只推荐最准确的，不按报销高低排。编码已细化到医保版细码，细分不确定的点「选细码」从候选里确认。</p>
         <div class="main-diag" id="mainDiag"></div>
         <div id="altList" style="margin-top:6px"></div>
       </div>
@@ -295,7 +296,7 @@
       </div>
       <div class="card">
         <h2>DRG 入组路径提示（结尾编码）</h2>
-        <p class="sub">2026 年四川 DRG 特殊细分优先于并发症档：同一核心病组按 T &gt; A、M、8 &gt; 0 顺序入组；无特殊细分时按 1 严重并发症 / 3 伴并发症 / 5 无并发症分档。</p>
+        <p class="sub">2026 年四川 DRG 细分组共 881 组（正常 858 组、歧义 QY 21 组、空白 0000/P000 2 组）。特殊细分优先于并发症档，同一核心病组按 T &gt; A、M、8 &gt; 0 顺序入组；无特殊细分时按结尾 1 伴严重并发症/合并症（MCC）/ 3 伴一般并发症/合并症（CC）/ 5 不伴 MCC/CC / 9 未作区分分档。主诊断与主要手术不匹配有进歧义组（QY）风险，填报前核对两者是否匹配。</p>
         <div id="drgPath"></div>
       </div>
       <div class="card">
@@ -443,7 +444,10 @@ SURGERY = SURGERY.concat([
   {k:["腹腔镜双侧输卵管切除","腹腔镜下双侧输卵管切除"], s:"腹腔镜双侧输卵管切除术", c:"66.5102"},
   {k:["单侧乳房假体置入","乳房假体置入","乳房假体植入"], s:"单侧乳房假体置入术", c:"85.5300x001"},
   {k:["单侧乳房切除","单侧乳房腺体切除"], s:"单侧乳房切除术", c:"85.4100x001"},
-  {k:["机器人辅助","机器人手术"], s:"机器人辅助手术", c:"17.4", warn:"机器人辅助为 DRG 结尾 T 特殊细分，须与主手术一并填报"}
+  {k:["机器人辅助","机器人手术"], s:"机器人辅助手术", c:"17.4", warn:"机器人辅助为 DRG 结尾 T 特殊细分，须与主手术一并填报"},
+  {k:["玻璃体药物注射","玻璃体腔注药","玻璃体注药"], s:"玻璃体药物注射", c:"14.7903", warn:"结尾 A 特殊手术（CB4A），触发编码 14.7903"},
+  {k:["脊神经根消融","脊神经根射频消融"], s:"脊神经根消融术", c:"04.2x05", warn:"结尾 A 特殊手术（BD1A），触发编码 04.2x05/04.2x06，请按术式确认"},
+  {k:["CRRT","crrt","连续性肾脏替代治疗","连续性肾脏替代"], s:"连续性肾脏替代治疗（CRRT）", c:"39.9500x007", warn:"结尾 A 特殊手术（LL1A），触发编码 39.9500x007"}
 ]);
 
 /* 联合诊断编码：[诊断A名[], 编码A, 诊断B名[], 编码B, 合并名, 合并编码]（医保结算清单填写规范） */
@@ -480,6 +484,7 @@ var COND_LABEL = {"1":"1 · 有","2":"2 · 临床未确定","3":"3 · 情况不�
 var FORBIDDEN_NAMES = ["心功能分级","肾造口术状态","陈旧性心肌梗死","角膜移植术后状态","气管造口状态","腹痛，未特指","胸痛，未特指"];
 function forbiddenReason(d){
   if(!d)return "";
+  if(/^Z51\.(10|80)/.test(d.c))return ""; /* 肿瘤化疗/靶向/免疫治疗类编码可作主要诊断 */
   if(/^[VZ]/.test(d.c))return "V/Z 码（"+d.c+"）不表示疾病本身，不能作主要诊断";
   if(/^R/.test(d.c))return "症状/体征编码（"+d.c+"）不能作主要诊断，应明确病因";
   if(FORBIDDEN_NAMES.indexOf(d.s)>=0)return "该编码为症状/状态类编码，不能作主要诊断";
@@ -5429,7 +5434,7 @@ var flags={robot:false,specialSurg:false,specialDiag:false};
 function readExtra(){
   function num(id){var v=$(id).value.trim();return v===""?null:parseFloat(v);}
   return {
-    age:num("fAge"), icu:num("fIcu"), vent:num("fVent"), stay:num("fStay"),
+    age:num("fAge"), icu:num("fIcu"), vent:num("fVent"), stay:num("fStay"), nbWeight:num("fNbWeight"),
     rehosp:$("fRehosp").value, rehospPurpose:$("fRehospPurpose").value.trim(),
     unexec:$("fUnexec").value, unexecReason:$("fUnexecReason").value,
     adm:$("fAdm").value, dis:$("fDis").value, anStart:$("fAnStart").value,
@@ -5447,6 +5452,11 @@ function effectiveExtra(text,ex){
   if(!e.rehosp){
     if(/31\s*天(?:内)?再(?:住)?院计划[^\n。]{0,6}(?:有|2)/.test(text))e.rehosp="2";
     else if(/31\s*天(?:内)?再(?:住)?院计划[^\n。]{0,6}(?:无|1)/.test(text))e.rehosp="1";
+  }
+  if(e.nbWeight===null||isNaN(e.nbWeight)){
+    var vw=numAfter(text,/(?:入院体重|出生体重)[^\d]{0,6}(\d{3,4})\s*(?:g|克)/i);
+    if(vw===null&&/新生儿|早产|足月儿/.test(text))vw=numAfter(text,/体重[^\d]{0,6}(\d{3,4})\s*(?:g|克)/i);
+    e.nbWeight=vw;e.nbWeightFromText=vw!==null;
   }
   if(/机器人/.test(text))e.robot=true;
   return e;
@@ -5636,6 +5646,7 @@ function rankMain(){
     if(diagSectionIdx>=0&&d.firstIdx>diagSectionIdx){score+=15;reasons.push("在诊断栏中明确列出");}
     if(CHRONIC_STABLE.indexOf(d.s)>=0){score-=18;reasons.push("慢性/稳定状态，一般不作主要诊断");}
     if(SYMPTOM_LIKE.indexOf(d.s)>=0){score-=25;reasons.push("偏症状性诊断，原则上不作主要诊断，应明确病因");}
+    if(/^Z51\.(10|80)/.test(d.c)&&/化疗|靶向|免疫治疗/.test(state.text)){score+=50;reasons.push("本次住院以肿瘤治疗为主，治疗类编码（Z51）作主要诊断，由医生确认");}
     var fb=forbiddenReason(d);
     if(fb){score-=100;reasons.push(fb+"，误用进 000 组未入组");}
     if(d.cond==="4"){score-=60;reasons.push("入院病情为 4（住院期间新发生），原则上不得作主要诊断");}
@@ -5646,6 +5657,84 @@ function rankMain(){
   state.diags.forEach(function(d,i){if(d._score>state.diags[best]._score)best=i;});
   /* 只有一个诊断时它就是主诊断 */
   state.mainIdx=best;
+}
+
+
+/* ---------- 2026 四川 DRG 要义：特殊细分关键词识别 ---------- */
+/* 结尾 A：相关手术操作（17 组） */
+var SPECIAL_SURG=[
+  {re:/玻璃体[^。；]{0,8}(药物注射|注药|注射)/,group:"CB4A",name:"玻璃体药物注射",code:"14.7903"},
+  {re:/脊神经根消融|脊神经根射频|(?:脊柱|腰椎|颈椎|胸椎|椎间盘|脊神经)[^。；]{0,16}射频消融|射频消融[^。；]{0,16}(?:脊柱|腰椎|颈椎|脊神经)/,group:"BD1A",name:"脊神经根消融/射频消融（脊柱）",code:"04.2x05/04.2x06"},
+  {re:/CRRT|连续性?肾脏替代/i,group:"LL1A",name:"CRRT/连续性肾脏替代治疗",code:"39.9500x007"},
+  {re:/生物瓣/,group:"FB2A",name:"生物瓣置换",code:""},
+  {re:/大隐静脉[^。；]{0,10}射频消融|射频消融[^。；]{0,10}大隐静脉/,group:"FF3A",name:"大隐静脉射频消融",code:""},
+  {re:/左心耳封堵/,group:"FL2A",name:"左心耳封堵",code:""},
+  {re:/环肺静脉(电)?隔离/,group:"FM4A",name:"环肺静脉电隔离",code:""},
+  {re:/ESD|内镜(下)?黏膜下剥离|内镜黏膜剥离/i,group:"GK1A",name:"ESD/内镜黏膜下剥离",code:""},
+  {re:/人工肝/,group:"HJ1A",name:"人工肝",code:""},
+  {re:/胆道吻合/,group:"HC3A",name:"胆道吻合",code:""},
+  {re:/胰腺手术|胰腺切除|胰十二指肠切除|胰体尾切除|胰腺[^。；]{0,8}手术/,group:"HB1A",name:"胰腺手术",code:""},
+  {re:/小肠大手术|小肠(部分)?切除/,group:"GB3A",name:"小肠大手术",code:""},
+  {re:/(经尿道)?前列腺[^。；]{0,8}射频消融/,group:"MB1A",name:"经尿道前列腺射频消融",code:""},
+  {re:/子宫[^。；]{0,10}联合[^。；]{0,6}附件|子宫(全)?切除[^。；]{0,12}附件(切除)?|子宫[^。；]{0,12}附件切除/,group:"NC1A",name:"子宫联合附件手术",code:""},
+  {re:/飞秒激光[^。；]{0,10}白内障|白内障[^。；]{0,10}飞秒激光/,group:"CB5A",name:"飞秒激光白内障手术",code:""}
+];
+function specialSurgHits(){return SPECIAL_SURG.filter(function(x){return x.re.test(state.text);});}
+/* 结尾 M：相关诊断（14 组） */
+var SPECIAL_DIAG=[
+  {re:/重型重症肌无力|重症肌无力[^。；]{0,6}重型/,group:"BV2M",name:"重型重症肌无力"},
+  {re:/大脑性瘫痪|脑瘫/,group:"BW2M",name:"大脑性瘫痪（脑瘫）"},
+  {re:/吉兰[-—]?巴雷|格林[-—]?巴利/,group:"BX2M",name:"吉兰-巴雷综合征"},
+  {re:/川崎病/,group:"IT2M",name:"川崎病"},
+  {re:/尿失禁/,group:"LE1M",name:"尿失禁"},
+  {re:/关节感染|化脓性关节炎/,group:"IC4M",name:"关节感染"},
+  {re:/糖尿病足|糖尿病肾病|糖尿病视网膜病变|糖尿病周围神经病变|糖尿病酮症|糖尿病相关疾病/,group:"KZ1M",name:"糖尿病相关疾病"},
+  {re:/卵巢恶性肿瘤|卵巢癌/,group:"NA1M",name:"卵巢恶性肿瘤"}
+];
+function specialDiagHits(){
+  var hits=SPECIAL_DIAG.filter(function(x){return x.re.test(state.text);});
+  if(/(头颈|皮肤|肌肉|肌腱)/.test(state.text)&&/(恶性肿瘤|癌)/.test(state.text)&&/(手术|切除)/.test(state.text))
+    hits.push({group:"DC4M/DJ1M/JJ1M/IH1M",name:"头颈/皮肤/肌肉肌腱恶性肿瘤手术"});
+  return hits;
+}
+/* 结尾 0：年龄节点具体病组（8 组） */
+function ageGroupHits(){
+  var ex=state.extra,text=state.text,hits=[];
+  if(ex.age===null||ex.age===undefined||isNaN(ex.age))return hits;
+  var age=ex.age,combinedEye=/(玻璃体|视网膜|脉络膜)/.test(text)&&/晶状体/.test(text)&&/(手术|切除|置换)/.test(text);
+  if(/癫痫/.test(text)&&age<=19)hits.push({group:"BV10",name:"癫痫（≤19岁）"});
+  if(combinedEye&&age<=19)hits.push({group:"CB20",name:"玻璃体/视网膜/脉络膜联合晶状体手术（≤19岁）"});
+  else if(/(晶状体手术|白内障手术|人工晶状体|人工晶体)/.test(text)&&age<=19)hits.push({group:"CB50",name:"晶状体手术（≤19岁）"});
+  if(/(外眼手术|眼睑[^。；]{0,6}手术|泪道手术|泪器手术)/.test(text)&&!/眼眶[^。；]{0,6}手术/.test(text)&&age<=12)hits.push({group:"CD30",name:"除眼眶外外眼手术（≤12岁）"});
+  if(/(先天性心脏病|先心病)/.test(text)&&age<=12)hits.push({group:"FV10",name:"先天性心脏病（≤12岁）"});
+  if(/阴茎[^。；]{0,8}(手术|切除)/.test(text)&&age<=12)hits.push({group:"MC10",name:"阴茎手术（≤12岁）"});
+  if(/(纵隔|气管|胸壁)[^。；]{0,12}(大手术|手术|切除)/.test(text)&&age<=19)hits.push({group:"EC10",name:"纵隔气管胸壁大手术（≤19岁）"});
+  if(/((男性生殖|阴茎|睾丸|前列腺)[^。；]{0,16}(恶性肿瘤|癌)[^。；]{0,16}(手术|切除)|生殖器官恶性肿瘤[^。；]{0,10}(手术|切除))/.test(text)&&age>=70)hits.push({group:"MA10",name:"男性生殖器官恶性肿瘤手术（≥70岁）"});
+  return hits;
+}
+function ageKeywordPresent(){
+  return /癫痫|晶状体|白内障手术|外眼手术|先天性心脏病|先心病|阴茎[^。；]{0,8}(手术|切除)|(纵隔|气管|胸壁)[^。；]{0,12}(大手术|手术|切除)|生殖器官恶性肿瘤/.test(state.text);
+}
+function isNewbornText(){return /新生儿|早产|足月儿/.test(state.text);}
+function ventSupport(){
+  var ex=state.extra;
+  return /呼吸机|机械通气/.test(state.text)||(ex.vent!==null&&ex.vent!==undefined&&!isNaN(ex.vent)&&ex.vent>0);
+}
+function pkGroup(w){
+  if(w===null||w===undefined||isNaN(w))return "";
+  if(w<1500)return "PK11";
+  if(w<2000)return "PK12";
+  if(w<2500)return "PK13";
+  return "PK14";
+}
+function tumorTherapy(){
+  var text=state.text;
+  return {
+    chemo:/化疗/.test(text),
+    target:/靶向治疗|靶向药物|靶向/.test(text),
+    immuno:/免疫治疗/.test(text),
+    isotope:/同位素治疗|放射性同位素|碘[-]?131/.test(text)
+  };
 }
 
 /* ---------- 医保结算清单质控规则 ---------- */
@@ -5711,27 +5800,82 @@ function qcRules(){
     add("block","呼吸机使用时间未填写","文本有气管插管/机械通气记录，但未填有创呼吸机累计时长；实际使用 ≥96 小时未填时间为明确错误。","在输入页填写有创呼吸机累计小时数（无创和麻醉期间不算）。");
   }
 
-  /* ICU */
+  /* ICU（病房类型分类 + 首页逐段填报） */
   var hasIcu=/ICU|重症监护/.test(text);
+  var icuFill="病案首页 ICU 信息须逐段填写：每段填进入标志、ICU 名称、进入时间、退出时间；病房类型按 CCU/NICU/EICU/SICU/PICU/RICU/ICU综合/其他分类填报（含转科进 ICU、术后转 ICU 后返回，每段分开填）。";
   if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>0){
-    if(ex.icu>24)add("tip","ICU 合计 >24 小时：可能进入结尾 8 重症时长组","ICU 累计 "+ex.icu+" 小时。2026 年分组重症时长约占优化维度 40%，多系统重度疾病伴 ICU>24h 细化了 15 个病组（如呼吸感染 ES38、支架 FM38、心梗 FR18、心衰 FR28、败血症 SR18）。","准确填报进出 ICU 时间（含转科进 ICU、术后转 ICU 后返回），漏填就进不了重症组。");
+    if(ex.icu>24)add("tip","ICU 合计 >24 小时：可能进入结尾 8 重症时长组","ICU 累计 "+ex.icu+" 小时。2026 年分组重症时长（结尾 8，共 20 组）约占优化维度 40%，多系统重度疾病伴 ICU>24h 细化了 15 个病组（如呼吸感染 ES38、支架 FM38、心梗 FR18、心衰 FR28、败血症 SR18）。"+icuFill,"准确填报进出 ICU 时间，漏填就进不了重症组。");
+    else add("tip","ICU 填报细化","ICU 累计 "+ex.icu+" 小时，未超 24 小时一般不进结尾 8 重症时长组（新生儿组节点为 >120 小时，见新生儿提醒）。"+icuFill,"");
     if(ex.stay!==null&&ex.stay!==undefined&&!isNaN(ex.stay)&&ex.icu>(ex.stay+1)*24)
       add("severe","ICU 累计时长超过住院天数","ICU 合计 "+ex.icu+" 小时，超过实际住院天数+1（"+ex.stay+" 天），不符合质控规则（日间手术除外）。","核对进出 ICU 时间和实际住院天数。");
   }else if(hasIcu){
-    add("tip","ICU 时长未填写","文本提到 ICU/重症监护，但未填合计时长；ICU>24 小时是 2026 年分组结尾 8 的入组条件，漏填影响分组。","在输入页填写 ICU 合计小时数。");
+    add("tip","ICU 时长未填写","文本提到 ICU/重症监护，但未填合计时长；ICU>24 小时是 2026 年分组结尾 8 的入组条件（新生儿组为 >120 小时），漏填影响分组。"+icuFill,"在输入页填写 ICU 合计小时数。");
   }
 
-  /* 年龄节点 */
-  if(ex.age!==null&&ex.age!==undefined&&!isNaN(ex.age)){
-    if(ex.age<=12)add("tip","年龄 ≤12 岁：年龄节点组（结尾 0）","2026 年分组在 ≤12 岁、≤19 岁、≥70 岁设年龄节点病组，符合条件优先入结尾 0 组。","");
-    else if(ex.age<=19)add("tip","年龄 ≤19 岁：年龄节点组（结尾 0）","如纵隔气管胸壁大手术 EC10（≤19 岁）、晶状体手术 CB20 等，符合条件优先入结尾 0 组。","");
-    else if(ex.age>=70)add("tip","年龄 ≥70 岁：年龄节点组（结尾 0）","部分病组（如男性生殖 MA10）按 ≥70 岁细分，符合条件优先入结尾 0 组。","");
+  /* 年龄节点具体病组（结尾 0，共 8 组） */
+  var ageHits=ageGroupHits();
+  ageHits.forEach(function(h){
+    add("tip","年龄节点组 "+h.group+"（结尾 0）","文本命中「"+h.name+"」，当前年龄 "+ex.age+" 岁，符合年龄节点，优先入结尾 0 组 "+h.group+"。年龄细分共 8 组：癫痫 BV10（≤19岁）、玻璃体/视网膜/脉络膜联合晶状体手术 CB20（≤19岁）、晶状体手术 CB50（≤19岁）、除眼眶外外眼手术 CD30（≤12岁）、先天性心脏病 FV10（≤12岁）、阴茎手术 MC10（≤12岁）、纵隔气管胸壁大手术 EC10（≤19岁）、男性生殖器官恶性肿瘤手术 MA10（≥70岁）。","核对年龄与手术/诊断填报无误，年龄填错会错过或误入年龄组。");
+  });
+  if(!ageHits.length){
+    if(ex.age!==null&&ex.age!==undefined&&!isNaN(ex.age)&&(ex.age<=19||ex.age>=70))
+      add("tip","年龄 "+ex.age+" 岁：留意年龄节点组（结尾 0）","2026 年年龄细分共 8 组：癫痫 BV10、玻璃体/视网膜/脉络膜联合晶状体手术 CB20、晶状体手术 CB50、纵隔气管胸壁大手术 EC10（均 ≤19 岁）；除眼眶外外眼手术 CD30、先天性心脏病 FV10、阴茎手术 MC10（均 ≤12 岁）；男性生殖器官恶性肿瘤手术 MA10（≥70 岁）。文本未命中上述具体病组关键词，不自动入结尾 0。","");
+    else if((ex.age===null||ex.age===undefined||isNaN(ex.age))&&ageKeywordPresent())
+      add("tip","年龄未填写：无法判断年龄节点组（结尾 0）","文本含癫痫/晶状体手术/先天性心脏病等年龄节点病组关键词（BV10、CB20、CB50、CD30、FV10、MC10、EC10、MA10），但未填年龄。","在输入页填写年龄后重新检查。");
   }
 
   /* 特殊细分标记 */
-  if(ex.robot)add("tip","机器人辅助手术：结尾 T 优先入组","机器人手术为特殊细分，同一核心病组含多个特殊条件时按 T > A、M、8 > 0 顺序入组，T 最优先。","确保机器人辅助操作编码与主手术一并完整填报。");
-  if(ex.specialSurg)add("tip","特殊手术：结尾 A","如生物瓣、射频消融、飞秒激光、ESD 等特殊手术细分，优先于并发症档入组。","");
-  if(ex.specialDiag)add("tip","特殊诊断：结尾 M","如重型重症肌无力、吉兰-巴雷、卵巢恶性肿瘤等特殊诊断细分，优先于并发症档入组。","");
+  if(ex.robot)add("tip","机器人辅助手术：结尾 T 优先入组","机器人辅助共 7 组，为特殊细分，同一核心病组含多个特殊条件时按 T > A、M、8 > 0 顺序入组，T 最优先。","确保机器人辅助操作编码与主手术一并完整填报。");
+  var aHits=specialSurgHits(),mHits=specialDiagHits();
+  if(ex.specialSurg&&!aHits.length)add("tip","特殊手术：结尾 A（17 组）","已手动标记特殊手术。结尾 A 为相关手术操作细分（如生物瓣 FB2A、飞秒激光白内障 CB5A、ESD GK1A 等），优先于并发症档入组。","核对触发手术操作编码完整填报。");
+  if(ex.specialDiag&&!mHits.length)add("tip","特殊诊断：结尾 M（14 组）","已手动标记特殊诊断。结尾 M 为相关诊断细分（如重型重症肌无力 BV2M、吉兰-巴雷 BX2M、卵巢恶性肿瘤 NA1M 等），优先于并发症档入组。","相关诊断必须写进其他诊断，漏写进不了 M 组。");
+
+  /* 结尾 A：特殊手术操作关键词自动识别 */
+  aHits.forEach(function(h){
+    add("tip","特殊手术操作 "+h.group+"（结尾 A）","文本命中「"+h.name+"」，对应结尾 A 相关手术操作组 "+h.group+(h.code?"，触发编码 "+h.code:"")+"。结尾 A 共 17 组，优先于并发症档入组（顺序 T > A、M、8 > 0）。","确保该手术操作编码完整填报，漏填进不了 A 组；编码细分不确定的在编码推荐页点「选细码」确认。");
+  });
+  /* 结尾 M：特殊诊断关键词自动识别 */
+  mHits.forEach(function(h){
+    add("tip","特殊诊断 "+h.group+"（结尾 M）","文本命中「"+h.name+"」，对应结尾 M 相关诊断组 "+h.group+"。结尾 M 共 14 组，优先于并发症档入组（顺序 T > A、M、8 > 0）。","相关诊断必须写进其他诊断并编码上报，漏写进不了 M 组；请核对其他诊断里已有该诊断。");
+  });
+
+  /* 新生儿规则 */
+  if(isNewbornText()){
+    var icuKnown=ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu);
+    if(icuKnown&&ex.icu>120)
+      add("tip","新生儿 ICU >120 小时：结尾 8 新生儿组","文本含新生儿/早产/足月儿，ICU 合计 "+ex.icu+" 小时 >120 小时。新生儿结尾 8 组节点是 >120 小时（不是 24 小时）：PR18 呼吸窘迫、PU18 足月儿、PS28/PS38/PS48 早产儿按出生体重细分，均须 ICU >120 小时。","核对进出 NICU/ICU 时间逐段填报（进入标志、名称、进出时间），出生/入院体重填准。");
+    else if(icuKnown&&ex.icu>24)
+      add("tip","新生儿 ICU 未超 120 小时","ICU 合计 "+ex.icu+" 小时。新生儿结尾 8 组（PR18/PU18/PS28·38·48）节点是 >120 小时，不是普通病组的 24 小时，当前时长未达该节点。","ICU 时长按实际逐段填报，不要按 24 小时节点误判入组。");
+    else if(!icuKnown)
+      add("tip","新生儿 ICU 时长未填写","文本含新生儿/早产/足月儿。新生儿结尾 8 组（PR18 呼吸窘迫、PU18 足月儿、PS28/38/48 早产按出生体重）以 ICU >120 小时为节点（不是 24 小时），未填时长无法判断。","在输入页填写 ICU 合计小时数。");
+    if(ventSupport()){
+      var pk=pkGroup(ex.nbWeight);
+      if(pk)add("tip","新生儿呼吸机支持："+pk+" 组","入院体重 "+ex.nbWeight+"g"+(ex.nbWeightFromText?"（文本提取）":"")+"，伴呼吸机支持，按入院体重入 "+pk+" 组（PK11 <1500g、PK12 1500-1999g、PK13 2000-2499g、PK14 >2499g）。","入院体重必填不能漏，核对体重数值与呼吸机支持记录一致。");
+      else add("severe","新生儿呼吸机支持：入院体重未填","文本提示新生儿伴呼吸机支持，按入院体重分 PK11（<1500g）/PK12（1500-1999g）/PK13（2000-2499g）/PK14（>2499g）组，入院体重必填不能漏，漏填无法正确入组。","在输入页填写「新生儿入院体重（g）」后重新检查。");
+    }
+  }
+
+  /* 肿瘤治疗主要诊断 */
+  var tt=tumorTherapy();
+  var mainIsZ51=main&&/^Z51\.(10|80)/.test(main.c);
+  if(tt.chemo)
+    add(mainIsZ51?"tip":"severe","化疗住院：主要诊断核对 Z51.1（RN1）","文本含化疗。化疗住院重点在主要诊断：主诊断用 Z51.101 术前化疗/Z51.102 术后化疗/Z51.103 维持性化疗/Z51.104 姑息性化疗（RN1 组），肿瘤本身作其他诊断。当前主要诊断为「"+(main?main.s+"（"+main.c+"）":"未提取")+"」。","核对主要诊断是否应为 Z51.1 治疗类编码而非肿瘤本身，由医生确认后填报。");
+  if(tt.target||tt.immuno)
+    add(mainIsZ51?"tip":"severe","靶向/免疫治疗：主要诊断核对 Z51.8（RN2）","文本含"+(tt.target&&tt.immuno?"靶向治疗与免疫治疗":tt.target?"靶向治疗":"免疫治疗")+"。主诊断用 Z51.801 靶向治疗/Z51.805 术后靶向/Z51.807 术后维持靶向/Z51.800x005 免疫治疗等 Z51.8 编码（RN2 组"+(tt.chemo?"；联合化疗入 RN2M":"")+"），肿瘤本身作其他诊断。当前主要诊断为「"+(main?main.s+"（"+main.c+"）":"未提取")+"」。","核对主要诊断是否应为 Z51.8 治疗类编码而非肿瘤本身，由医生确认后填报。");
+  if(tt.isotope)
+    add("tip","同位素治疗：RU1M 组","文本含同位素治疗，对应 RU1M 组（结尾 M 相关诊断细分）。","核对同位素治疗记录与主要诊断填报，由医生确认。");
+
+  /* 其他诊断填报规则 */
+  var suspectedOther=state.suspected.filter(function(n){return !main||n!==main.s;});
+  var hasSuspectedText=/疑似|待排/.test(text)&&(!main||suspectedOther.length>0||state.suspected.indexOf(main.s)<0);
+  add("tip","其他诊断填报口径"+(hasSuspectedText?"（含疑似/待排）":""),
+    "无明确临床意义的异常所见（化验/X线/病理）无需编码上报，针对异常所见做了检查评估或常规处理的才作其他诊断；既往史/家族史对本次治疗有影响的，用 Z80-Z87 编码填其他诊断；本次住院的全部诊断要填全，不漏合并症。"+
+    (hasSuspectedText?"文本含「疑似/待排」且不在主要诊断：出院时其他诊断仍为疑似的不确定诊断，按确定诊断编码上报（与主要诊断不能用疑似诊断不同）。":""),
+    "逐条核对其他诊断：该填的填全，无临床意义的异常所见不要硬凑编码。");
+
+  /* 手术操作排序 */
+  if(state.surgeries.length)
+    add("tip","手术操作排序","主要手术操作选针对主要诊断、风险最大、难度最高、花费最多者，并优先填报（排第一）；既有手术又有操作时手术优先；仅有操作时，先填与主诊断对应的主要治疗性操作（尤其有创操作），其余操作后按时间顺序填报。主诊断与主要手术不匹配有进歧义组（QY）风险，排序前先核对匹配。","按上述顺序核对手术操作填报次序。");
 
   /* 时间逻辑 */
   function T(v){return v?new Date(v).getTime():null;}
@@ -5789,19 +5933,33 @@ function qcRules(){
 /* DRG 结尾编码入组路径 */
 function drgSuffixes(){
   var ex=state.extra,list=[];
-  if(ex.robot)list.push({s:"T",label:"机器人手术"});
-  if(ex.specialSurg)list.push({s:"A",label:"特殊手术"});
-  if(ex.specialDiag)list.push({s:"M",label:"特殊诊断"});
-  if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>24)list.push({s:"8",label:"ICU>24h 重症时长"});
-  if(ex.age!==null&&ex.age!==undefined&&!isNaN(ex.age)&&(ex.age<=19||ex.age>=70))list.push({s:"0",label:"年龄节点（"+ex.age+"岁）"});
+  if(ex.robot)list.push({s:"T",label:"结尾T·机器人辅助（7组）"});
+  var aHits=specialSurgHits(),mHits=specialDiagHits(),ageHits=ageGroupHits();
+  aHits.forEach(function(h){list.push({s:h.group,label:"结尾A·"+h.name+(h.code?"（"+h.code+"）":"")});});
+  if(ex.specialSurg&&!aHits.length)list.push({s:"A",label:"结尾A·特殊手术（17组，手动标记）"});
+  mHits.forEach(function(h){list.push({s:h.group,label:"结尾M·"+h.name});});
+  if(ex.specialDiag&&!mHits.length)list.push({s:"M",label:"结尾M·特殊诊断（14组，手动标记）"});
+  var tt=tumorTherapy();
+  if(tt.isotope)list.push({s:"RU1M",label:"结尾M·同位素治疗"});
+  if(isNewbornText()&&ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>120)
+    list.push({s:"8",label:"结尾8·新生儿ICU>120h（PR18/PU18/PS28·38·48）"});
+  else if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>24)
+    list.push({s:"8",label:"结尾8·ICU>24h 重症时长（20组）"});
+  ageHits.forEach(function(h){list.push({s:h.group,label:"结尾0·"+h.name});});
+  if(!ageHits.length&&ex.age!==null&&ex.age!==undefined&&!isNaN(ex.age)&&(ex.age<=19||ex.age>=70))
+    list.push({s:"0",label:"结尾0·年龄节点（"+ex.age+"岁，须符合具体病组）"});
+  if(isNewbornText()&&ventSupport()&&pkGroup(ex.nbWeight))
+    list.push({s:pkGroup(ex.nbWeight),label:"新生儿呼吸机支持·入院体重"+ex.nbWeight+"g"});
+  if(tt.chemo&&!(tt.target||tt.immuno))list.push({s:"RN1",label:"化疗主诊断Z51.1"});
+  if(tt.target||tt.immuno)list.push({s:tt.chemo?"RN2M":"RN2",label:(tt.chemo?"靶向/免疫联合化疗":"靶向/免疫主诊断Z51.8")});
   return list;
 }
 function complicationTier(){
   var others=state.diags.filter(function(d,i){return i!==state.mainIdx;});
-  if(!others.length)return {s:"5",label:"无并发症/合并症"};
+  if(!others.length)return {s:"5",label:"不伴 MCC/CC"};
   var severe=others.some(function(d){return /脓毒症|心力衰竭|心衰|肺炎|呼吸衰竭|休克|脑梗死|脑出血/.test(d.s);});
-  return severe?{s:"1 / 3",label:"有较重合并症，可能严重（1）或伴（3），以分组表 CC/MCC 表为准"}
-               :{s:"3",label:"伴并发症/合并症"};
+  return severe?{s:"1 / 3",label:"有较重合并症，可能伴严重并发症/合并症 MCC（结尾1）或一般 CC（结尾3），以分组表 CC/MCC 表为准"}
+               :{s:"3",label:"伴一般并发症/合并症（CC）"};
 }
 
 function homeChecks(){
@@ -5997,14 +6155,15 @@ function renderAll(){
   var suffixes=drgSuffixes(),tier=complicationTier(),ex=state.extra;
   var pathHtml="";
   if(suffixes.length){
-    pathHtml+='<p style="margin:4px 0 8px">符合特殊细分条件，优先按结尾编码入组（顺序 T &gt; A、M、8 &gt; 0）：</p>'+
+    pathHtml+='<p style="margin:4px 0 8px">检出特殊细分/重点病组条件，优先按结尾编码入组（顺序 T &gt; A、M、8 &gt; 0）：</p>'+
       suffixes.map(function(s){return '<span class="suffix">'+s.s+' <small>'+esc(s.label)+"</small></span>";}).join("")+
       '<p class="evidence" style="margin:6px 0 0">多个条件同时符合时取排在最前面的一个；该核心病组没有对应特殊细分病组时，退回并发症档：结尾 '+tier.s+"（"+esc(tier.label)+"）。</p>";
   }else{
     pathHtml+='<p style="margin:4px 0 8px">未检出特殊细分条件（机器人 T / 特殊手术 A / 特殊诊断 M / ICU&gt;24h 结尾 8 / 年龄节点结尾 0），按并发症档入组：</p>'+
       '<span class="suffix">'+tier.s+' <small>'+esc(tier.label)+"</small></span>"+
-      '<p class="evidence" style="margin:6px 0 0">结尾 1=严重并发症/合并症，3=伴并发症/合并症，5=无并发症。合并症写得全不全，直接决定进哪一档——漏写的合并症在完整性检查里逐条提醒。</p>';
+      '<p class="evidence" style="margin:6px 0 0">合并症写得全不全，直接决定进哪一档——漏写的合并症在完整性检查里逐条提醒。</p>';
   }
+  pathHtml+='<p class="evidence" style="margin:10px 0 0">尾缀体系：结尾 1=伴严重并发症/合并症（MCC），3=伴一般并发症/合并症（CC），5=不伴 MCC/CC，9=未作区分。特殊尾缀：T 机器人辅助 7 组、A 相关手术操作 17 组、M 相关诊断 14 组、8 重症时长 20 组、0 年龄细分 8 组。四川 2026 细分组共 881 组（正常 858 组、歧义 QY 21 组、空白 0000/P000 2 组）；主诊断与主要手术不匹配有进歧义组（QY）风险，填报前核对两者匹配。</p>';
   if(ex.vent!==null&&ex.vent!==undefined&&!isNaN(ex.vent)&&ex.vent>=96)
     pathHtml+='<p style="margin:10px 0 0"><span class="tag warn">先期分组 AH2</span> <span class="evidence">有创呼吸机 ≥96 小时：同时填报 Z93.000+96.7201；再伴四级手术可入 AH2A，伴严重合并症 AH21、不伴 AH25。</span></p>';
   if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>24)
@@ -6041,7 +6200,9 @@ function draftString(){
   if(ex.vent!==null&&ex.vent!==undefined&&!isNaN(ex.vent)&&ex.vent>0)
     lines.push("有创呼吸机累计 "+ex.vent+" 小时："+(ex.vent>=96?"填报 Z93.000 气管造口状态 + 96.7201 呼吸机治疗[≥96小时]":"填报 96.7101 呼吸机治疗[<96小时]"));
   if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>0)
-    lines.push("ICU 合计 "+ex.icu+" 小时"+(ex.icu>24?"（>24 小时，可能进入结尾 8 重症时长组）":""));
+    lines.push("ICU 合计 "+ex.icu+" 小时"+(isNewbornText()&&ex.icu>120?"（新生儿 >120 小时，结尾 8 新生儿组 PR18/PU18/PS28·38·48）":ex.icu>24?"（>24 小时，可能进入结尾 8 重症时长组）":""));
+  if(ex.nbWeight!==null&&ex.nbWeight!==undefined&&!isNaN(ex.nbWeight))
+    lines.push("新生儿入院体重 "+ex.nbWeight+"g"+(isNewbornText()&&ventSupport()&&pkGroup(ex.nbWeight)?"（呼吸机支持，"+pkGroup(ex.nbWeight)+" 组）":""));
   lines.push("31天内再住院计划："+(ex.rehosp==="1"?"1 无":ex.rehosp==="2"?("2 有"+(ex.rehospPurpose?"，目的："+ex.rehospPurpose:"，目的未填！")):"未填写（必填）"));
   var suffixes=drgSuffixes(),tier=complicationTier();
   lines.push("DRG 入组提示："+(suffixes.length?("特殊细分优先 "+suffixes.map(function(s){return s.s+" "+s.label;}).join("、")+"；无对应病组时退回结尾 "+tier.s):("结尾 "+tier.s+"（"+tier.label+"）")));
@@ -6213,7 +6374,7 @@ document.querySelectorAll("[data-example]").forEach(function(btn){
     input.value=EXAMPLES[i];
     var f=EXAMPLE_FIELDS[i]||{};
     $("fAge").value=f.age||"";$("fIcu").value=f.icu||"";$("fVent").value=f.vent||"";
-    $("fStay").value=f.stay||"";$("fRehosp").value=f.rehosp||"";$("fRehospPurpose").value="";
+    $("fStay").value=f.stay||"";$("fNbWeight").value=f.nbWeight||"";$("fRehosp").value=f.rehosp||"";$("fRehospPurpose").value="";
     $("fUnexec").value="";$("fUnexecReason").value="";
     ["fAdm","fDis","fAnStart","fAnEnd","fSurgTime"].forEach(function(id){$(id).value="";});
     flags={robot:false,specialSurg:false,specialDiag:false};renderFlags();
@@ -6235,7 +6396,7 @@ function refreshExtra(){
   state.extra=effectiveExtra(state.text,readExtra());
   renderAll();
 }
-["fAge","fIcu","fVent","fStay","fRehosp","fRehospPurpose","fUnexec","fUnexecReason",
+["fAge","fIcu","fVent","fStay","fNbWeight","fRehosp","fRehospPurpose","fUnexec","fUnexecReason",
  "fAdm","fDis","fAnStart","fAnEnd","fSurgTime"].forEach(function(id){
   $(id).addEventListener("change",refreshExtra);
   $(id).addEventListener("input",refreshExtra);
