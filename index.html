@@ -153,6 +153,15 @@
   .cand-item.cur{background:var(--ok-soft)}
   .cand-item .nm{flex:1}
   .libname{color:var(--muted);font-size:12.5px}
+  .opt-plan{border:1px solid var(--line);border-radius:6px;padding:11px 12px;margin-bottom:9px}
+  .opt-plan.best{border:2px solid var(--ok);background:var(--ok-soft)}
+  .opt-plan .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .opt-plan .pay{margin-left:auto;font-weight:800;color:var(--blue-dark);font-size:16px;white-space:nowrap}
+  .opt-plan p{margin:5px 0 0;font-size:13.5px}
+  .opt-params{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}
+  .opt-params label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:4px}
+  .opt-params input{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;min-height:40px}
+  #optImportText{min-height:70px;font-size:13px}
 </style>
 </head>
 <body>
@@ -297,8 +306,28 @@
       </div>
       <div class="card">
         <h2>DRG 入组试算（四川881组）</h2>
-        <p class="sub">按主要诊断→MDC→核心病组（ADRG）→四川细分组试算，特殊细分（T/A/M/8/0）优先于合并症档（结尾1 MCC/3 CC/5 无/9 未区分），歧义 QY 与空白 0000 风险单独标出。细分组用四川2026年881组目录，内涵表与 CC/MCC 表用国家2.0版分组方案；权重未公开不显示。结果供填报前核对，最终以医保分组器为准。</p>
+        <p class="sub">按主要诊断→MDC→核心病组（ADRG）→四川细分组试算，特殊细分（T/A/M/8/0）优先于合并症档（结尾1 MCC/3 CC/5 无/9 未区分），歧义 QY 与空白 0000 风险单独标出。细分组用四川2026年881组目录，内涵表与 CC/MCC 表用国家2.0版分组方案；权重测算见下方最优解卡。结果供填报前核对，最终以医保分组器为准。</p>
         <div id="drgPath"></div>
+      </div>
+      <div class="card">
+        <h2>DRG 分组最优解（合规方案内排序）</h2>
+        <p class="sub"><b>合规边界：</b>只在病历有真实依据、编码准确、符合主诊断选择原则的方案内比较；不新增无依据诊断/合并症、不把不符合原则的诊断换成主诊断、不按钱改编码。排序与支付仅作测算参考，方案须医生确认与真实诊疗一致。歧义组 QY、空白组 0000/P000 方案直接排除并说明原因。</p>
+        <div class="opt-params">
+          <div><label for="optPoint">点值（元/点）</label><input id="optPoint" type="number" step="any" min="0" value="100"></div>
+          <div><label for="optCoef">机构调整系数</label><input id="optCoef" type="number" step="any" min="0" value="1"></div>
+        </div>
+        <p class="evidence">测算公式：医保支付测算 ≈ 病组权重（基准点数）× 点值 × 机构调整系数。点值默认 100 元/点、系数默认 1.0，均为<b>演示假设</b>（成都点值按月度预算/总点数浮动、系数按机构 CMI 等测算，官方未公开固定值），请按本院实际改填。权重为成都 2026 年权重公开转载参考值（非官方发布，见下方口径），可导入本院权重表覆盖。</p>
+        <div id="drgOpt"></div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:13.5px;color:var(--blue-dark);font-weight:700">导入本院权重表（覆盖参考权重）</summary>
+          <p class="evidence" style="margin:8px 0">每行一个病组：编码 权重，如 ES35 41.7388。支持空格、逗号、制表符分隔，可直接从 Excel 粘贴两列。导入后保存在本机浏览器。</p>
+          <textarea id="optImportText" placeholder="ES35 41.7388&#10;FM35 400.7248"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small primary" id="optImportBtn" type="button">导入权重</button>
+            <button class="btn small" id="optImportClear" type="button">清除导入（恢复参考权重）</button>
+            <span class="evidence" id="optImportMsg"></span>
+          </div>
+        </details>
       </div>
       <div class="card">
         <h2>其他诊断编码</h2>
@@ -9420,9 +9449,191 @@ function drgGroupHtml(){
   });
   if(ex.icu!==null&&ex.icu!==undefined&&!isNaN(ex.icu)&&ex.icu>24)
     html+='<p style="margin:8px 0 0"><span class="tag info">重症时长</span> <span class="evidence">ICU '+ex.icu+' 小时 &gt;24 小时；该核心病组有结尾8重症组时优先入结尾8，进出 ICU 时间务必填准。</span></p>';
-  html+='<p class="evidence" style="margin:10px 0 0">口径：细分组编码与名称用四川2026年881组目录；主诊表、ADRG内涵、CC/MCC及排除表用国家2.0版分组方案（四川目录未公开内涵表）。权重/点数四川未公开，本工具不显示、不估算。试算结果供填报前核对，最终入组以医保分组器为准；不按报销高低选编码。四川3.0版分组（1018组）2027-02-01起落地，届时须更新。</p>';
+  html+='<p class="evidence" style="margin:10px 0 0">口径：细分组编码与名称用四川2026年881组目录；主诊表、ADRG内涵、CC/MCC及排除表用国家2.0版分组方案（四川目录未公开内涵表）。权重/点数四川、成都官方未公开全表，最优解卡用公开转载参考权重测算并标注口径。试算结果供填报前核对，最终入组以医保分组器为准；不按报销高低选编码。四川3.0版分组（1018组）2027-02-01起落地，届时须更新。</p>';
   return html;
 }
+
+/* ===== DRG 分组最优解（合规方案内枚举排序） =====
+   合规边界：只枚举病历已有依据的诊断/手术与完整性提醒漏项（采纳与否）；
+   主诊断候选须无禁用原因、入院病情非4、非疑似、主诊断评分不为负（或为当前主诊断）；
+   不新增无依据诊断、不改编码。QY/0000/条件不足方案排除并说明。
+   权重：成都2026年权重公开转载参考值（非官方，官方未公开全表），可导入本院权重覆盖。
+   支付测算=权重×点值×机构调整系数，点值/系数默认演示假设。 */
+var DRG_WEIGHTS_REF={"AA19":100.0,"AA29":1858.3828,"AB19":2449.6739,"AC19":100.0,"AD19":100.0,"AE19":961.2697,"AF19":4935.9179,"AG19":2607.9163,"AG29":2564.1092,"AG39":1244.3178,"AH19":2795.0834,"AH21":1059.2411,"AH25":733.5528,"AH2A":1889.1455,"BB11":1319.5597,"BB15":1132.8762,"BB21":595.4345,"BB23":413.5847,"BB25":312.3716,"BB28":946.7489,"BB31":1072.6581,"BB35":938.7173,"BB38":1130.692,"BB41":536.5195,"BB43":367.2215,"BB45":303.1265,"BB48":806.822,"BB51":831.6235,"BB53":665.9798,"BB55":610.412,"BC13":836.6307,"BC15":716.4026,"BD11":584.0397,"BD13":466.6218,"BD15":427.9622,"BD1A":155.4645,"BD29":1294.2354,"BE19":492.1764,"BE21":1372.4191,"BE25":1271.3301,"BE28":1634.8534,"BJ11":252.002,"BJ15":140.0179,"BL11":281.4447,"BL15":246.7541,"BM11":213.9768,"BM15":175.5402,"BQY":100.0,"BR13":134.2448,"BR15":102.2463,"BR18":295.41,"BR23":78.31,"BR25":54.1967,"BS11":118.7438,"BS13":80.5231,"BS15":48.755,"BT11":192.2303,"BT13":142.528,"BT15":114.9486,"BT21":299.6951,"BT23":181.0764,"BT25":125.686,"BT33":73.8208,"BT35":51.7436,"BU11":142.9136,"BU15":81.822,"BU29":108.9944,"BU31":219.4217,"BU33":138.3934,"BU35":98.0283,"BV10":40.1835,"BV11":111.2198,"BV13":82.4615,"BV15":48.4028,"BV21":93.7231,"BV25":66.5026,"BV2M":245.8833,"BV33":77.391,"BV35":61.6629,"BW13":101.2746,"BW15":56.9311,"BW21":240.5921,"BW23":172.4706,"BW25":90.9502,"BW2M":177.7069,"BX11":163.8562,"BX15":108.2,"BX23":90.1365,"BX25":67.7145,"BX2M":331.7351,"BY11":125.229,"BY13":79.4826,"BY15":60.3419,"BY18":246.1478,"BY21":211.9953,"BY23":131.0145,"BY25":80.2939,"BZ11":128.0524,"BZ13":87.2409,"BZ15":48.9902,"CB19":106.7206,"CB20":198.3667,"CB29":199.9309,"CB39":104.5928,"CB49":179.8225,"CB4A":29.7468,"CB50":126.8159,"CB59":88.0888,"CB5A":117.2756,"CB63":77.842,"CB65":67.5757,"CB71":68.2038,"CB73":53.4587,"CB75":45.0243,"CD19":86.8483,"CD29":80.2712,"CD30":68.8903,"CD33":48.0258,"CD35":39.377,"CJ19":91.1251,"CQY":100.0,"CR19":69.3814,"CS13":98.7714,"CS15":65.7573,"CT11":50.0652,"CT15":37.8624,"CU13":41.8744,"CU15":36.176,"CV13":45.5935,"CV15":31.0307,"CW19":59.7392,"CX13":74.6805,"CX15":56.8942,"CZ13":63.1724,"CZ15":39.6169,"DB19":161.3212,"DB29":162.6217,"DC19":960.9549,"DC29":98.7626,"DC39":339.7944,"DC43":131.2176,"DC45":99.4456,"DC4M":230.4944,"DD19":1104.5567,"DD23":136.7078,"DD25":136.7078,"DE11":220.8848,"DE15":181.468,"DE23":77.7958,"DE25":59.9466,"DF19":107.2586,"DF29":147.0187,"DG13":116.3736,"DG15":97.2825,"DG21":151.3142,"DG25":116.4905,"DH19":536.1347,"DH29":467.4587,"DH39":335.7221,"DH43":181.0602,"DH45":157.284,"DJ13":101.5953,"DJ15":76.4022,"DJ1M":135.652,"DK19":44.2599,"DQY":100.0,"DR11":155.6224,"DR13":121.1962,"DR15":72.3526,"DS13":59.0886,"DS15":46.3363,"DT13":31.6952,"DT15":25.4262,"DT23":45.3696,"DT25":34.9051,"DU11":52.9315,"DU15":38.0495,"DV19":56.9359,"DW13":29.8195,"DW15":20.6703,"DZ13":49.1325,"DZ15":35.866,"EB11":721.6287,"EB15":670.8843,"EB23":535.1278,"EB25":495.2957,"EC10":499.9753,"EC13":394.9264,"EC15":335.9148,"EC29":393.7781,"ED11":183.3245,"ED13":151.8785,"ED15":126.7276,"EJ11":339.4477,"EJ15":223.247,"EK11":291.4317,"EK15":217.2851,"EK23":200.7078,"EK25":159.4093,"EQY":100.0,"ER19":155.0057,"ER29":147.7652,"ES11":234.4516,"ES15":164.7935,"ES21":204.5857,"ES25":137.0043,"ES31":81.9514,"ES33":63.1787,"ES35":41.7388,"ES38":321.4281,"ET13":121.5136,"ET15":77.4966,"ET23":73.7818,"ET25":49.2369,"EU11":83.2826,"EU15":44.4431,"EV13":87.7492,"EV15":67.1076,"EW11":121.1434,"EW13":84.7785,"EW15":52.1541,"EX13":72.8361,"EX15":52.6316,"EX23":37.7701,"EX25":28.6055,"EZ11":143.5413,"EZ13":116.3532,"EZ15":71.7978,"FB19":2621.3985,"FB21":1817.2084,"FB23":1568.7364,"FB25":1364.3117,"FB2A":2389.9184,"FC13":1561.7206,"FC15":1146.2796,"FD19":1020.9396,"FD21":928.6717,"FD23":928.6717,"FD25":768.977,"FE11":2671.4986,"FE15":2671.4986,"FE29":667.301,"FF19":1088.6623,"FF21":332.4796,"FF23":210.1749,"FF25":210.1749,"FF39":173.6577,"FF3A":280.5283,"FJ19":1911.1483,"FK19":799.2741,"FK29":2063.2877,"FK39":1942.9871,"FK43":778.3179,"FK45":756.1647,"FL11":3920.0237,"FL15":3696.363,"FL21":1296.8595,"FL25":1249.3516,"FL2A":2451.6403,"FL31":636.0541,"FL33":608.7989,"FL35":583.1594,"FL49":449.08,"FM19":2074.1732,"FM23":2079.6787,"FM25":2079.6787,"FM31":446.0283,"FM35":400.7248,"FM38":501.7415,"FM49":458.9385,"FM4A":1264.9879,"FM53":137.1885,"FM55":113.5653,"FN13":1065.5286,"FN15":989.9494,"FN21":501.4021,"FN23":477.7429,"FN25":418.2382,"FN2A":126.2396,"FP11":299.8729,"FP15":251.8809,"FQY":100.0,"FR11":107.7687,"FR15":47.1238,"FR18":257.8167,"FR23":106.8523,"FR25":75.732,"FR28":262.406,"FR31":158.1149,"FR35":122.9737,"FR49":87.8429,"FR53":68.2782,"FR55":52.3712,"FT11":96.2873,"FT13":80.3878,"FT15":62.4314,"FT29":153.506,"FT33":90.6881,"FT35":61.0768,"FT43":122.8424,"FT45":82.9953,"FU11":104.5908,"FU15":64.3366,"FU23":65.7876,"FU25":48.9873,"FV10":100.0,"FV19":72.9168,"FV23":69.1423,"FV25":52.8559,"FV33":75.8858,"FV35":53.6196,"FW19":97.4731,"FW29":70.357,"FZ13":78.9575,"FZ15":49.4004,"GB11":1104.7438,"GB13":1042.2126,"GB15":988.3311,"GB21":935.5714,"GB23":868.8429,"GB25":704.6275,"GB28":985.068,"GB31":765.2018,"GB33":660.3749,"GB35":583.5547,"GB3A":355.4266,"GC11":421.2648,"GC15":347.7861,"GC21":528.792,"GC23":377.0636,"GC25":256.3238,"GC31":511.8522,"GC33":382.4519,"GC35":286.7719,"GC38":662.8185,"GD13":551.0732,"GD15":405.6573,"GE11":175.6315,"GE15":143.0467,"GE29":125.7786,"GF11":469.0217,"GF13":386.0574,"GF15":289.501,"GF21":400.7021,"GF23":326.0102,"GF25":239.2843,"GF33":197.1771,"GF35":150.1813,"GG19":137.3248,"GG29":140.6988,"GH11":392.6749,"GH13":306.9438,"GH15":243.0902,"GJ11":356.6942,"GJ13":347.2598,"GJ15":168.1549,"GK13":105.4887,"GK15":88.136,"GK1A":231.7674,"GK21":108.43,"GK25":79.613,"GK33":86.5577,"GK35":67.9489,"GQY":100.0,"GR11":148.5981,"GR13":116.4036,"GR15":81.1164,"GS11":113.6463,"GS13":87.8413,"GS15":54.5747,"GT13":88.1811,"GT15":63.2088,"GU13":116.9495,"GU15":60.8254,"GU21":107.6422,"GU23":83.31,"GU25":59.3221,"GV13":62.2237,"GV15":43.2745,"GW13":43.7406,"GW15":28.257,"GZ19":56.7715,"HB11":858.9189,"HB13":695.0349,"HB15":601.8631,"HB1A":1024.7878,"HC13":360.4337,"HC15":302.4551,"HC23":173.9997,"HC25":146.7993,"HC31":404.1121,"HC35":261.7202,"HC3A":711.4075,"HJ11":453.6827,"HJ13":415.3559,"HJ15":244.0996,"HJ1A":847.2237,"HK11":272.7461,"HK13":197.5135,"HK15":150.2589,"HL13":350.9998,"HL15":261.196,"HL21":412.7656,"HL23":317.8419,"HL25":274.3846,"HQY":100.0,"HR11":161.3577,"HR15":108.4972,"HS13":159.8347,"HS15":88.9382,"HS21":127.2534,"HS25":95.6706,"HS31":102.5887,"HS35":82.6539,"HT11":197.661,"HT13":159.976,"HT15":122.8391,"HT18":487.2915,"HT23":97.532,"HT25":71.3116,"HU13":58.4455,"HU15":36.9193,"HZ11":106.0639,"HZ13":78.8316,"HZ15":59.9214,"HZ29":58.2143,"HZ31":116.8177,"HZ35":83.6171,"IB19":780.2008,"IB29":563.766,"IB39":233.642,"IB3T":443.57,"IC11":1111.0453,"IC13":900.6347,"IC15":857.5768,"IC21":470.3742,"IC25":431.6137,"IC2T":767.7976,"IC31":386.5891,"IC35":326.799,"IC41":227.2775,"IC43":214.4398,"IC45":190.5172,"IC4M":372.3649,"ID19":685.1936,"ID23":324.1877,"ID25":211.0359,"IE11":412.8321,"IE15":194.917,"IE21":413.1726,"IE25":326.9915,"IE31":338.9987,"IE33":295.8862,"IE35":249.0446,"IE41":215.9257,"IE43":194.4125,"IE45":158.7109,"IE51":292.911,"IE53":256.0079,"IE55":216.179,"IE61":179.5393,"IE65":142.0785,"IF19":99.5557,"IG13":154.3696,"IG15":126.2279,"IH13":91.8588,"IH15":72.2709,"IH1M":230.6955,"IJ19":93.4022,"IQY":100.0,"IR11":108.3107,"IR15":76.1902,"IR23":99.6968,"IR25":63.8403,"IS13":63.8376,"IS15":51.4343,"IS21":73.4065,"IS23":67.0183,"IS25":53.711,"IT13":85.7904,"IT15":64.9448,"IT23":99.5884,"IT25":61.9124,"IT2M":177.2353,"IT33":67.5412,"IT35":36.0319,"IU13":74.1573,"IU15":51.3859,"IU23":62.6135,"IU25":47.2266,"IU39":93.8606,"IV19":70.6847,"IZ19":71.5746,"IZ23":67.8879,"IZ25":46.9104,"JA19":711.847,"JA21":275.6872,"JA25":266.6212,"JB19":346.9621,"JB23":174.3046,"JB25":113.4051,"JB33":95.3044,"JB35":76.5658,"JC13":56.7459,"JC15":43.5882,"JD11":386.7685,"JD13":198.9663,"JD15":144.7827,"JD21":175.1229,"JD23":133.1168,"JD25":86.8461,"JJ13":76.7404,"JJ15":50.2103,"JJ1M":166.3098,"JQY":100.0,"JR19":154.4272,"JR21":170.5867,"JR25":98.1495,"JS11":79.1848,"JS13":65.5209,"JS15":45.458,"JS23":52.6848,"JS25":39.5762,"JT13":46.2037,"JT15":35.0315,"JU11":53.1556,"JU13":40.8858,"JU15":29.6727,"JV13":56.8827,"JV15":40.6922,"JV23":51.4998,"JV25":42.0677,"JZ13":42.5721,"JZ15":31.1594,"KB11":392.9446,"KB13":367.9417,"KB15":327.8473,"KC11":785.6209,"KC15":636.617,"KD13":319.2792,"KD15":286.7287,"KD21":289.5904,"KD23":259.5693,"KD25":208.1404,"KE19":622.1183,"KJ11":306.744,"KJ13":257.9677,"KJ15":198.6358,"KQY":100.0,"KR13":131.0754,"KR15":131.0754,"KS13":77.8373,"KS15":51.558,"KT11":77.4694,"KT15":54.071,"KU11":142.8857,"KU13":104.5255,"KU15":66.6615,"KV11":78.6222,"KV13":63.0062,"KV15":37.5436,"KZ11":72.925,"KZ13":52.8247,"KZ15":35.9473,"KZ1M":104.9235,"LA13":446.5488,"LA15":375.1155,"LA1T":888.6403,"LA21":265.318,"LA23":239.4762,"LA25":204.1336,"LB11":322.9822,"LB15":291.4033,"LB21":291.0521,"LB25":247.1624,"LB2T":856.7878,"LC11":209.1766,"LC15":190.7923,"LD13":161.5796,"LD15":133.3285,"LE19":131.3803,"LE1M":254.5209,"LF11":234.0599,"LF15":188.8636,"LJ11":64.1267,"LJ15":47.6373,"LL11":157.0587,"LL15":105.607,"LL1A":365.6568,"LQY":100.0,"LR11":129.8382,"LR15":99.4075,"LS11":103.016,"LS13":85.3869,"LS15":74.0349,"LT11":134.2636,"LT13":101.9525,"LT15":67.6222,"LU11":60.7023,"LU13":49.1555,"LU15":33.5965,"LV11":123.2815,"LV15":98.2667,"LW13":58.7827,"LW15":40.9151,"LX19":33.7414,"LZ11":79.2042,"LZ13":65.3931,"LZ15":46.2568,"MA10":444.1098,"MA19":367.0421,"MA1T":914.732,"MB11":237.3699,"MB15":223.1001,"MB1A":431.4355,"MC10":155.8212,"MC19":98.0599,"MD13":109.9855,"MD15":96.0502,"MJ13":91.794,"MJ15":51.7288,"MQY":100.0,"MR11":149.266,"MR15":107.5883,"MS13":52.8539,"MS15":41.8561,"MZ11":75.6448,"MZ15":59.4569,"NA11":495.0302,"NA15":455.6684,"NA1M":639.5058,"NA1T":924.9443,"NA21":374.0379,"NA25":320.2595,"NB19":242.5334,"NC19":220.8801,"NC1A":267.4584,"NC1T":836.6934,"ND11":212.9028,"ND15":192.2936,"NE19":84.8822,"NF11":83.9342,"NF15":63.0051,"NG19":100.0,"NJ13":229.7774,"NJ15":156.7287,"NQY":100.0,"NR11":164.2638,"NR13":111.575,"NR15":66.8999,"NS13":49.6917,"NS15":37.932,"NZ11":91.9242,"NZ13":56.6298,"NZ15":47.0636,"OB11":100.0,"OB15":145.3235,"OC11":100.0,"OC15":39.0225,"OC29":70.2571,"OD11":136.5027,"OD15":93.5697,"OD29":78.323,"OE11":170.1019,"OE15":126.9732,"OF19":60.3658,"OF21":71.2082,"OF25":63.9536,"OJ11":105.3447,"OJ15":63.3281,"OQY":100.0,"OR11":100.0,"OR15":107.3167,"OS19":37.2946,"OS21":57.6075,"OS25":48.9712,"OT11":100.9811,"OT13":52.8824,"OT15":39.5931,"OZ11":47.8802,"OZ15":33.9428,"P000":100.0,"PB19":2576.758,"PC19":668.8233,"PD19":523.3249,"PJ19":100.0,"PK11":925.5446,"PK12":475.8365,"PK13":263.5658,"PK14":190.3182,"PQY":100.0,"PR13":89.6351,"PR15":64.1629,"PR18":177.8135,"PS19":675.8439,"PS21":183.8104,"PS25":143.9867,"PS28":256.8887,"PS33":111.639,"PS35":84.386,"PS38":166.7127,"PS43":97.8757,"PS45":76.5428,"PS48":151.8504,"PU13":85.4142,"PU15":67.4201,"PU18":131.8916,"PV13":121.0043,"PV15":75.5075,"QB13":585.5548,"QB15":471.5011,"QJ11":228.9675,"QJ13":155.8148,"QJ15":101.4141,"QQY":100.0,"QR19":250.2462,"QR21":124.6168,"QR23":79.4553,"QR25":43.6051,"QS13":95.4275,"QS15":71.591,"QS21":116.5014,"QS23":67.0361,"QS25":35.119,"QS31":161.7437,"QS33":97.7501,"QS35":77.6725,"QS41":125.6987,"QS45":81.7379,"QS53":100.1617,"QS55":63.0551,"QT11":113.0701,"QT13":82.1464,"QT15":56.2493,"RA11":744.3602,"RA15":485.3393,"RA21":333.0486,"RA23":186.4066,"RA25":155.3463,"RA39":640.4377,"RA49":222.0086,"RK11":631.8291,"RK13":412.3906,"RK15":44.2213,"RK21":200.7388,"RK25":117.5991,"RL11":436.3185,"RL15":336.2112,"RL21":384.6617,"RL23":286.1819,"RL25":197.2456,"RM11":381.8611,"RM15":310.8941,"RN11":82.1134,"RN15":68.3173,"RN21":52.8164,"RN25":40.0267,"RN2M":66.4866,"RP19":94.1324,"RQY":100.0,"RR11":444.6315,"RR13":253.2781,"RR15":122.7972,"RS11":201.529,"RS13":148.7241,"RS15":116.2089,"RS21":197.6939,"RS25":133.64,"RT13":145.7347,"RT15":80.4911,"RT29":72.5195,"RU11":101.6213,"RU15":70.2778,"RU1M":213.9721,"RW19":67.7577,"RW21":109.13,"RW25":75.8253,"SB11":375.9364,"SB15":191.8112,"SR11":192.4383,"SR13":109.897,"SR15":45.2281,"SR18":424.087,"SS11":100.8104,"SS13":63.62,"SS15":42.3363,"ST13":83.553,"ST15":43.0055,"SU13":49.7266,"SU15":35.4542,"SV11":152.2531,"SV13":90.2522,"SV15":40.722,"SZ13":60.4377,"SZ15":36.7741,"TB11":171.3703,"TB15":117.3052,"TR19":198.3682,"TR29":150.0862,"TS19":175.0993,"TS21":97.2719,"TS25":60.4017,"TT13":86.913,"TT15":67.6417,"TT21":114.7706,"TT25":75.0509,"TU19":163.5105,"TV19":104.367,"TW11":158.2927,"TW15":115.5865,"TX19":100.0,"TY19":161.8295,"UQY":100.0,"UR11":141.698,"UR15":97.5745,"US19":112.6515,"VB19":110.8774,"VC11":154.926,"VC15":91.5432,"VJ11":251.4373,"VJ13":127.3884,"VJ15":108.2316,"VQY":100.0,"VR13":50.3144,"VR15":36.1027,"VS13":56.2501,"VS15":35.3137,"VS21":51.146,"VS23":37.3192,"VS25":24.0035,"VT11":94.1611,"VT15":44.6235,"VZ11":92.6695,"VZ13":45.3425,"VZ15":28.0558,"WB19":1164.9927,"WB29":527.254,"WB33":212.4521,"WB35":126.8983,"WJ19":181.8458,"WQY":100.0,"WR19":392.3072,"WR23":76.307,"WR25":48.269,"XJ13":250.5054,"XJ15":139.7476,"XR19":64.854,"XR21":213.5766,"XR23":133.2629,"XR25":59.6625,"XR31":117.3429,"XR35":82.1842,"XS13":66.4567,"XS15":45.3426,"XS21":94.7786,"XS25":67.1607,"XT11":59.8926,"XT13":57.8638,"XT15":26.871,"XT29":134.5517,"XT33":91.5315,"XT35":46.8704,"YC11":248.8607,"YC15":178.2013,"YR11":172.1125,"YR15":107.8912,"YR21":111.919,"YR23":82.4881,"YR25":63.1726,"ZB19":727.2839,"ZC11":537.6667,"ZC13":368.613,"ZC15":281.8435,"ZD19":478.4022,"ZJ11":438.8887,"ZJ15":342.7118,"ZQY":100.0,"ZZ11":115.9307,"ZZ15":84.0693,"ZZ18":295.9356};
+var optImportedWeights=null;
+try{var _ow=localStorage.getItem("drgWeightsImport");if(_ow)optImportedWeights=JSON.parse(_ow);}catch(e){}
+function drgWeight(code){
+  if(optImportedWeights&&optImportedWeights[code]!==undefined)return {w:optImportedWeights[code],src:"导入权重"};
+  if(DRG_WEIGHTS_REF[code]!==undefined)return {w:DRG_WEIGHTS_REF[code],src:"成都2026参考权重"};
+  return {w:null,src:"无权重数据"};
+}
+function optParams(){
+  var pt=parseFloat(($("optPoint")||{}).value),cf=parseFloat(($("optCoef")||{}).value);
+  return {point:isNaN(pt)||pt<0?100:pt,coef:isNaN(cf)||cf<0?1:cf};
+}
+function optMoney(v){return v===null||v===undefined||isNaN(v)?"—":"¥"+Math.round(v).toLocaleString("zh-CN");}
+function drgOptimize(){
+  if(!DRG.ready||!state||!state.diags.length)return null;
+  var origDiags=state.diags,origMain=state.mainIdx,origSurg=state.surgeries;
+  var bestScore=Math.max.apply(null,origDiags.map(function(d){return d._score||0;}));
+  var mainCands=[];
+  origDiags.forEach(function(d,i){
+    var reasons=[];
+    if(forbiddenReason(d))reasons.push("禁用主诊断编码");
+    if(d.cond==="4")reasons.push("入院病情4不得作主要诊断");
+    if(state.suspected&&state.suspected.indexOf(d.s)>=0)reasons.push("疑似诊断不能作主要诊断");
+    var _ds=Math.max(state.text.lastIndexOf("出院诊断"),state.text.lastIndexOf("入院诊断"),state.text.lastIndexOf("诊断："),state.text.lastIndexOf("诊断:"));
+    if(evidenceFor(d).status==="weak"&&!(_ds>=0&&d.firstIdx>_ds))reasons.push("病历依据不足");
+    if((d._score||0)<0&&i!==origMain)reasons.push("不符合主诊断选择原则（慢性稳定/症状性等）");
+    if(reasons.length)mainCands.push({i:i,excluded:reasons.join("；")});
+    else mainCands.push({i:i,excluded:null});
+  });
+  var pending=state.leaks.filter(function(l){return l.status==="pending";});
+  var subsets=[];
+  if(pending.length<=5){
+    for(var m=0;m<(1<<pending.length);m++){
+      var sub=[];pending.forEach(function(l,j){if(m&(1<<j))sub.push(l);});subsets.push(sub);
+    }
+  }else{
+    subsets.push([]);pending.forEach(function(l){subsets.push([l]);});subsets.push(pending.slice());
+  }
+  var surgOrders=origSurg.length?origSurg.map(function(_,i){
+    return origSurg.slice(i).concat(origSurg.slice(0,i));
+  }):[[]];
+  var plans=[],excluded=[],seenPlan={},seenEx={};
+  function runVariant(mainI,adopted,surgOrder,isCurrent){
+    var diags=origDiags.slice();
+    adopted.forEach(function(l){
+      if(!diags.some(function(d){return d.s===l.s;})){
+        var fl=fineDiag(l.s,l.c);
+        diags.push({s:l.s,c:fl.c,codeName:fl.name,base:l.c,refined:false,src:"提醒采纳",firstIdx:state.text.length,keyword:"",cond:"1"});
+      }
+    });
+    state.diags=diags;state.mainIdx=mainI;state.surgeries=surgOrder;
+    var g=drgGroup();
+    state.diags=origDiags;state.mainIdx=origMain;state.surgeries=origSurg;
+    var main=origDiags[mainI];
+    var trigSurg=(g.trigger&&g.trigger.c)?g.trigger:(surgOrder.length?surgOrder[0]:null);
+    var desc="主诊断 "+dispName(main)+"（"+main.c+"）"+
+      (trigSurg?" · 主要手术 "+dispName(trigSurg)+"（"+trigSurg.c+"）":" · 无手术")+
+      (adopted.length?" · 采纳漏项 "+adopted.map(function(l){return l.s;}).join("、"):"");
+    if(g.status!=="ok"||!g.drg||/QY$/.test(g.drg)||g.drg==="0000"||g.drg==="P000"){
+      var why=g.status==="qy"?"进歧义组 "+g.drg+"：主诊断与主要手术不匹配，按原则2排除"
+        :g.status==="blank"?"进空白组 "+(g.drg||"0000")+"：未入组，按原则1排除"
+        :"入组条件不足（"+((g.warns&&g.warns[0])||g.status)+"），不能保证入组，按原则1排除";
+      var ek=desc+"|"+why;
+      if(!seenEx[ek]){seenEx[ek]=1;excluded.push({desc:desc,why:why});}
+      return null;
+    }
+    var key=g.drg+"|"+main.c+"|"+adopted.map(function(l){return l.s;}).sort().join(",")+"|"+(surgOrder.length?surgOrder[0].c:"");
+    if(seenPlan[key]){if(isCurrent)seenPlan[key].isCurrent=true;return seenPlan[key];}
+    var wt=drgWeight(g.drg),pr=optParams();
+    var risks=(g.warns||[]).slice();
+    if(wt.w===100&&wt.src.indexOf("参考")>=0)risks.push("该病组参考权重为占位100（样本不足/不稳定组），支付测算不可靠，以本院权重表为准");
+    if((main._score||0)<bestScore)risks.push("主诊断选择依据弱于当前推荐方案，须医生确认符合主诊断选择原则（危害最大/资源消耗最多/手术指征）后才可采用");
+    adopted.forEach(function(l){risks.push("采纳漏项「"+l.s+"」依据："+l.basis+"，须医生确认与真实病情一致");});
+    var tierTxt="";
+    if(g.tier){
+      var tp=[];
+      if(g.tier.mcc.length)tp.push("MCC "+g.tier.mcc.map(function(x){return dispName(x.d);}).join("、"));
+      if(g.tier.cc.length)tp.push("CC "+g.tier.cc.map(function(x){return dispName(x.d);}).join("、"));
+      tierTxt=tp.length?tp.join("；"):"其他诊断未命中CC/MCC";
+    }
+    var plan={drg:g.drg,drgName:g.drgName,adrg:g.adrg,desc:desc,main:main,
+      adopted:adopted.slice(),firstSurg:trigSurg,
+      weight:wt.w,weightSrc:wt.src,pay:wt.w===null?null:wt.w*pr.point*pr.coef,
+      basis:(main._reasons&&main._reasons.length?main._reasons.join("；"):"病历已提取诊断")+"。"+tierTxt+"。",
+      risks:risks,isCurrent:!!isCurrent,path:g.path||[]};
+    seenPlan[key]=plan;plans.push(plan);return plan;
+  }
+  var current=runVariant(origMain,[],origSurg,true);
+  mainCands.forEach(function(mc){
+    if(mc.excluded){
+      var d=origDiags[mc.i],ek="main|"+d.c;
+      if(!seenEx[ek]){seenEx[ek]=1;excluded.push({desc:"主诊断 "+dispName(d)+"（"+d.c+"）",why:mc.excluded+"，不纳入候选"});}
+      return;
+    }
+    subsets.forEach(function(sub){
+      surgOrders.forEach(function(so){runVariant(mc.i,sub,so,false);});
+    });
+  });
+  plans.sort(function(a,b){
+    if(a.weight===null&&b.weight!==null)return 1;
+    if(b.weight===null&&a.weight!==null)return -1;
+    if(a.weight!==b.weight)return (b.weight||0)-(a.weight||0);
+    if(a.adopted.length!==b.adopted.length)return b.adopted.length-a.adopted.length;
+    return (b.isCurrent?1:0)-(a.isCurrent?1:0);
+  });
+  /* 同病组等效方案只保留最完整一条（采纳漏项最多/当前方案），其余计数标注 */
+  var dedup=[],byDrg={};
+  plans.forEach(function(pl){
+    if(byDrg[pl.drg]){byDrg[pl.drg].equiv=(byDrg[pl.drg].equiv||0)+1;}
+    else{byDrg[pl.drg]=pl;dedup.push(pl);}
+  });
+  plans=dedup;
+  return {plans:plans,excluded:excluded,current:current};
+}
+function drgOptHtml(){
+  if(!DRG.ready)return '<p class="evidence">DRG分组数据加载中，稍等几秒。</p>';
+  var r=drgOptimize();
+  if(!r)return '<p class="evidence">未提取到诊断，无法枚举方案。</p>';
+  var pr=optParams(),html="";
+  if(!r.plans.length){
+    html+='<p><span class="tag bad">无合规入组方案</span> <span class="evidence">当前病历依据下没有能保证入组且不进歧义组的方案，请按下方排除原因修正主诊断/主要手术/编码细化。</span></p>';
+  }else{
+    html+='<p class="evidence" style="margin:0 0 10px">共枚举合规方案 '+r.plans.length+' 个（同病组等效方案已合并），按权重从高到低排（点值 '+pr.point+' 元/点 × 系数 '+pr.coef+'，演示假设）。'+(r.current?'当前方案 '+esc(r.current.drg)+'，支付测算 '+optMoney(r.current.pay)+'。':'')+'第1名为合规范围内权重最高方案，采用前须医生确认与真实诊疗一致。</p>';
+    r.plans.slice(0,10).forEach(function(pl,i){
+      var diff=(r.current&&r.current.pay!==null&&pl.pay!==null)?pl.pay-r.current.pay:null;
+      html+='<div class="opt-plan'+(i===0?" best":"")+'"><div class="hd">'+
+        '<span class="tag '+(i===0?"ok":"info")+'">第'+(i+1)+'名</span>'+
+        '<b class="code" style="font-size:16px">'+esc(pl.drg)+'</b><b>'+esc(pl.drgName||"")+'</b>'+
+        (pl.isCurrent?'<span class="tag grey">当前方案</span>':"")+
+        '<span class="pay">'+optMoney(pl.pay)+'</span></div>'+
+        '<p>'+esc(pl.desc)+'</p>'+
+        '<p class="evidence">权重 '+(pl.weight===null?"无数据（导入权重表后可测算）":pl.weight.toFixed(2)+"（"+pl.weightSrc+"）")+
+        (diff===null?"":" · 与当前方案差额 "+(diff>0?"+":"")+optMoney(diff).replace("¥-","-¥"))+'</p>'+
+        '<p class="evidence">依据：'+esc(pl.basis)+(pl.equiv?"（另有 "+pl.equiv+" 个等效方案入同一病组，已合并显示）":"")+'</p>'+
+        pl.risks.map(function(w){return '<p><span class="tag warn">请确认</span> <span class="evidence">'+esc(w)+'</span></p>';}).join("")+
+        '</div>';
+    });
+    if(r.plans.length>10)html+='<p class="evidence">其余 '+(r.plans.length-10)+' 个方案权重更低，已省略。</p>';
+  }
+  if(r.excluded.length){
+    html+='<p style="margin:12px 0 6px"><b>已排除方案（'+r.excluded.length+'）</b></p>'+
+      r.excluded.slice(0,12).map(function(x){
+        return '<p style="margin:4px 0"><span class="tag bad">排除</span> <span class="evidence">'+esc(x.desc)+' —— '+esc(x.why)+'</span></p>';
+      }).join("");
+    if(r.excluded.length>12)html+='<p class="evidence">其余排除方案 '+(r.excluded.length-12)+' 个已省略。</p>';
+  }
+  html+='<p class="evidence" style="margin:10px 0 0">口径：细分组四川2026年881组目录，内涵/CC-MCC国家2.0版；权重为成都2026年权重公开转载参考值（来源页面自述数据来自2025基准点数表与2026权重表，非医保局官方发布，官方未公开权重全表），导入本院权重表后以导入值为准。支付为测算值，实际结算结合点值、机构系数、高低倍率、特例单议等以医保结算为准。排序只比较合规方案，不构成改编码建议。</p>';
+  return html;
+}
+function renderDrgOpt(){var el=$("drgOpt");if(el&&state)el.innerHTML=drgOptHtml();}
+document.addEventListener("input",function(e){
+  if(e.target&&(e.target.id==="optPoint"||e.target.id==="optCoef"))renderDrgOpt();
+});
+document.addEventListener("click",function(e){
+  var t=e.target;if(t.closest){var b=t.closest("button");if(b)t=b;}
+  if(t.id==="optImportBtn"){
+    var txt=($("optImportText")||{}).value||"",map={},n=0;
+    txt.split(/\n/).forEach(function(line){
+      var m=line.trim().match(/^([A-Z][A-Z0-9]{3})\b[\s,\t]+(-?\d+(?:\.\d+)?)/i);
+      if(m){map[m[1].toUpperCase()]=parseFloat(m[2]);n++;}
+    });
+    if(!n){$("optImportMsg").textContent="没解析到权重行，格式：编码 权重";return;}
+    optImportedWeights=map;
+    try{localStorage.setItem("drgWeightsImport",JSON.stringify(map));}catch(err){}
+    $("optImportMsg").textContent="已导入 "+n+" 个病组权重";
+    renderDrgOpt();renderDraft();
+  }
+  if(t.id==="optImportClear"){
+    optImportedWeights=null;
+    try{localStorage.removeItem("drgWeightsImport");}catch(err){}
+    $("optImportMsg").textContent="已清除，恢复参考权重";
+    renderDrgOpt();renderDraft();
+  }
+});
+
 
 var EXAMPLES = [
 "患者男，68岁，因咳嗽、咳痰伴发热5天入院。查体：体温38.6℃，血压156/94mmHg，双肺呼吸音粗，右下肺可闻及湿啰音。胸部CT示右下肺大片渗出影。血常规：白细胞12.4×10^9/L，C反应蛋白86mg/L。空腹血糖9.8mmol/L，糖化血红蛋白8.1%。血钾3.2mmol/L。予头孢曲松抗感染、氨溴索化痰治疗，口服氨氯地平、二甲双胍。入院诊断：社区获得性肺炎。否认冠心病、脑梗死病史。",
@@ -10224,6 +10435,7 @@ function renderAll(){
 
   /* DRG 入组试算 */
   $("drgPath").innerHTML=drgGroupHtml();
+  renderDrgOpt();
 
   renderDraft();
   renderConfirms();
@@ -10263,6 +10475,10 @@ function draftString(){
   if(grp.drg)lines.push("DRG 入组试算（四川881组）："+grp.drg+" "+(grp.drgName||"")+(grp.status==="ok"?"":"［"+(grp.status==="qy"?"歧义组风险":grp.status==="blank"?"空白组风险":"待确认")+"］")+"（内涵表为国家2.0版，权重未公开，最终以医保分组器为准）");
   else lines.push("DRG 入组试算："+((grp.warns&&grp.warns[0])||"条件不足，待确认"));
   (grp.warns||[]).forEach(function(w){lines.push("  · 入组提醒："+w);});
+  var _opt=drgOptimize();
+  if(_opt&&_opt.plans.length){var _b=_opt.plans[0];
+    lines.push("DRG最优解（合规方案内权重最高，须医生确认与真实诊疗一致）："+_b.drg+" "+(_b.drgName||"")+"，权重 "+(_b.weight===null?"无数据":_b.weight.toFixed(2))+"，支付测算 "+optMoney(_b.pay)+"（"+_b.desc+"；权重为成都2026公开转载参考/导入值，点值系数为演示假设，实际以医保结算为准）");}
+  else if(_opt)lines.push("DRG最优解：无合规入组方案（QY/空白/条件不足方案已排除，见编码推荐页排除原因）");
   lines.push("医保质控：事前拦截 "+comp.qcBlock+" 条、严重 "+comp.qcSevere+" 条、提示 "+comp.qcTip+" 条"+(comp.qcBlock||comp.qcSevere?"（拦截/严重项须修正后再上报）":""));  
   var pending=state.leaks.filter(function(l){return l.status==="pending";});
   if(pending.length){
