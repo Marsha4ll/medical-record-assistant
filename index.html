@@ -157,7 +157,7 @@
 </head>
 <body>
 <div class="topbar">
-  <span class="t">病历完整性助手</span><span class="ver">医保2.0编码库（2021版）</span>
+  <span class="t">病历完整性助手</span><span class="ver">医保2.0编码库（2021版）+2026年12月调整</span>
   <span class="meta">医保结算清单质控 · 2026 DRG 分组提示 · 编码经医生确认后填报</span>
 </div>
 
@@ -218,7 +218,7 @@
       </div>
       <button class="btn primary big" id="analyzeBtn" type="button">开始检查 →</button>
     </div>
-    <p class="foot">本工具只做完整性提醒和编码推荐，推荐的是最准确的编码，不按报销高低排序。<br>质控规则依据《医保结算清单填写规范》（核工业四一六医院医保部，2025-10）、2026 年四川 DRG 分组优化解读与《2026年新版四川省医保DRG侧重点要义》（核工业四一六医院医疗质量管理科）；编码库为医保2.0（2021版），填报前核对近年调整码并经医生确认。</p>
+    <p class="foot">本工具只做完整性提醒和编码推荐，推荐的是最准确的编码，不按报销高低排序。<br>质控规则依据《医保结算清单填写规范》（核工业四一六医院医保部，2025-10）、2026 年四川 DRG 分组优化解读与《2026年新版四川省医保DRG侧重点要义》（核工业四一六医院医疗质量管理科）；编码库为医保2.0（2021版），已叠加2026年12月国家医保局调整（医保办函〔2026〕90号放开4个灰码、新增K43.900、7项直肠内镜手术停用旧码启用新码；医保办函〔2026〕98号明确3.0版分组处理），填报前核对近年调整码并经医生确认。</p>
   </section>
 
   <!-- ② 完整性检查 -->
@@ -271,7 +271,7 @@
   <section class="panel" id="panel-code">
     <div class="card">
       <h2>编码库检索</h2>
-      <p class="sub">医保版疾病诊断与手术操作编码库全库检索（医保2.0，2021版），按名称或代码查，查到可直接加入草稿。<span id="icdStatus">正在加载编码库…</span></p>
+      <p class="sub">医保版疾病诊断与手术操作编码库全库检索（医保2.0，2021版，已叠加2026年12月调整：4个灰码放开、新增K43.900、7项直肠内镜手术新码），按名称或代码查，查到可直接加入草稿。<span id="icdStatus">正在加载编码库…</span></p>
       <div class="searchrow">
         <div class="seg" role="group" aria-label="检索类型">
           <button id="segDiag" class="on" type="button">诊断</button>
@@ -5191,6 +5191,52 @@ var ICD_B64_SURG="H4sIAAAAAAAC/5y9WW9dSZIm+Mz6FfPWEUBHNs9yl/OYGVXdk+isRiAzq4CBEA
 "Y7pHdZPD+CDOgkAPxSrRQXJVLW61krKDd2ohIh3d6esXnJh6xMXeG68LD6yYBOBioLtvWPSLnmcYIsCkEvQkcvWU0FgkgeHmMvhuXX/VoD+KMoBkXibj1e4i"+
 "uNze8jVG5ZbJftRPxU6Rwthf7sCrVkvHjpXcxCjMifQNmQqGWgI/CGWouLdI/uTxreHam97s+377COKcnCIqV4IF9eBJAF07u9Qj0RtS2RQ6L4WimmcrCmqW"+
 "e54oQE4A+Em1/j/GNeXgoCg40s0dVJmsOn0cevpBmT+6JvxhQ8OogQyaVas7EqvqT69YQ82eEOHsol7L67XBzQmTQR83HN0mv2SNi/8CD0z2J5DyBwA=";
+
+/* ===== 2026年12月国家医保局代码调整叠加层 =====
+   医保办函〔2026〕90号（2026-12-11落款，12-23公布）：放开4个灰码标识限制；
+   新增诊断K43.900；7项直肠内镜手术停用旧代码、新增新代码。
+   医保办函〔2026〕98号（2026-12-28落款，12-29公布）：明确上述调整在
+   按病种付费3.0版分组方案中的处理。只提示规则变化，不按报销高低选码。 */
+var CODE_NOTES = {
+  "45.4200":{tag:"灰码已放开",cls:"info",text:"2026年12月灰码放开（医保办函〔2026〕90号/98号）：DRG 3.0在MDCG、MDCR、MDCV、MDCZ、MDCH等5个MDC下7个核心分组中新增使用；DIP 3.0已体现该代码，放开不影响现有分组。以当地方案为准。"},
+  "51.8800":{tag:"灰码已放开",cls:"info",text:"2026年12月灰码放开（医保办函〔2026〕90号/98号）：DRG 3.0在MDCG、MDCR、MDCV、MDCZ、MDCH等5个MDC下7个核心分组中新增使用；DIP 3.0已体现该代码，放开不影响现有分组。以当地方案为准。"},
+  "70.9500":{tag:"灰码已放开",cls:"info",text:"2026年12月灰码放开（医保办函〔2026〕90号/98号）：DRG 3.0纳入《不作为分组规则的手术操作列表》，放开不影响分组；DIP 3.0在《不纳入分组的主要手术操作列表》中，放开不影响现有分组。以当地方案为准。"},
+  "99.1000":{tag:"灰码已放开",cls:"info",text:"2026年12月灰码放开（医保办函〔2026〕90号/98号）：DRG 3.0与DIP 3.0均已体现该代码，放开不影响分组。以当地方案为准。"},
+  "K43.900":{tag:"2026-12新增",cls:"info",text:"2026年12月新增医保诊断代码（医保办函〔2026〕90号/98号）：原映射至K43.600，现映射至本码。DRG 3.0在MDCG核心分组GZ1其他消化系统疾病中增加该代码；DIP 3.0未在国家病种库中，支持地方用于病种分组。以当地方案为准。"},
+  "48.3200x004":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x001；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3508":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x002；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3509":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x003；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3510":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x004；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3511":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x005；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3512":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x006；DRG/DIP 3.0统一使用调整后代码。以当地方案为准。"},
+  "48.3513":{tag:"2026-12新码",cls:"info",text:"2026年12月新代码（医保办函〔2026〕90号/98号），替代停用的48.3600x007；DRG 3.0统一使用调整后代码，DIP 3.0未在国家病种库中、可用于地方病种分组。以当地方案为准。"},
+  "48.3600x001":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3200x004内镜下直肠病损氩离子凝固术。"},
+  "48.3600x002":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3508内镜下直肠病损切除术。"},
+  "48.3600x003":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3509内镜下直肠黏膜下剥离术(ESD)。"},
+  "48.3600x004":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3510内镜下直肠黏膜切除术(EMR)。"},
+  "48.3600x005":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3511内镜下直肠病损光动力治疗术(PDT)。"},
+  "48.3600x006":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3512内镜下经黏膜下隧道直肠病损切除术(STER)。"},
+  "48.3600x007":{tag:"已停用",cls:"bad",text:"2026年12月已停用（医保办函〔2026〕90号/98号），请改用新代码48.3513经肛门内镜下直肠病变微创手术[TEM]。"}
+};
+/* 2021版库里没有、2026年12月新增的代码，加载后叠加进全库检索 */
+var NEW_DIAG_CODES = [["K43.900","腹疝，不伴有梗阻或坏疽（上腹的）"]];
+var NEW_SURG_CODES = [
+  ["48.3200x004","内镜下直肠病损氩离子凝固术"],
+  ["48.3508","内镜下直肠病损切除术"],
+  ["48.3509","内镜下直肠黏膜下剥离术(ESD)"],
+  ["48.3510","内镜下直肠黏膜切除术(EMR)"],
+  ["48.3511","内镜下直肠病损光动力治疗术(PDT)"],
+  ["48.3512","内镜下经黏膜下隧道直肠病损切除术(STER)"],
+  ["48.3513","经肛门内镜下直肠病变微创手术[TEM]"]
+];
+function codeNoteTag(code){
+  var n=CODE_NOTES[code];
+  return n?' <span class="tag '+n.cls+'" title="'+esc(n.text)+'">'+esc(n.tag)+'</span>':"";
+}
+function codeNoteLine(code){
+  var n=CODE_NOTES[code];
+  return n?'<div class="evidence" style="margin-top:4px">'+esc(n.text)+'</div>':"";
+}
 function fineDiag(s,base){var f=FINE_DIAG[s];return f?{c:f[0],name:f[1]}:{c:base,name:s};}
 function fineSurg(s,base){var f=FINE_SURG[s];return f?{c:f[0],name:f[1]}:{c:base,name:s};}
 function dispName(d){return d.codeName||d.s;}
@@ -5226,8 +5272,10 @@ function loadICD(){
   Promise.all([gunzipText(ICD_B64_DIAG),gunzipText(ICD_B64_SURG)]).then(function(texts){
     parseLib(texts[0],ICD.diag,ICD.diagMap);
     parseLib(texts[1],ICD.surg,ICD.surgMap);
+    NEW_DIAG_CODES.forEach(function(x){if(!ICD.diagMap[x[0]]){ICD.diag.push(x);ICD.diagMap[x[0]]=x[1];}});
+    NEW_SURG_CODES.forEach(function(x){if(!ICD.surgMap[x[0]]){ICD.surg.push(x);ICD.surgMap[x[0]]=x[1];}});
     ICD.ready=true;
-    if(st)st.textContent="已加载：诊断 "+ICD.diag.length.toLocaleString()+" 条、手术操作 "+ICD.surg.length.toLocaleString()+" 条。";
+    if(st)st.textContent="已加载：诊断 "+ICD.diag.length.toLocaleString()+" 条、手术操作 "+ICD.surg.length.toLocaleString()+" 条（含2026年12月新增代码）。";
     if(state)renderAll();
     runIcdSearch();
   }).catch(function(){
@@ -5279,7 +5327,7 @@ function candBoxHtml(kind,idx,item){
   var items=shown.map(function(x){
     return '<button class="cand-item'+(x.c===item.c?" cur":"")+'" data-pick-'+kind+'="'+idx+'" data-code="'+esc(x.c)+'" data-search="'+esc((x.c+" "+x.n).toLowerCase())+'" type="button">'+
       '<span class="code">'+esc(x.c)+'</span><span class="nm">'+esc(x.n)+"</span>"+
-      (x.c===item.c?'<span class="tag ok">当前</span>':"")+"</button>";
+      (x.c===item.c?'<span class="tag ok">当前</span>':"")+codeNoteTag(x.c)+"</button>";
   }).join("");
   return '<div class="candbox"><div class="hd"><b>选细码：'+esc(item.s)+'</b>'+
     '<span class="evidence">医保版候选共 '+cands.length+' 条'+(cands.length>shown.length?"，先列前 "+shown.length+" 条，其余用上方检索框查":"")+'，点一条即确认细化</span>'+
@@ -5761,6 +5809,13 @@ function qcRules(){
       add("tip","疑似诊断「"+d.s+"」","文本中为疑似/待排。入院病情应填 2（临床未确定），出院仍未确诊的按规范填报，不要作主要诊断。","");
   });
 
+  /* 2026年12月代码调整（灰码放开/新增/停用） */
+  state.diags.concat(state.surgeries).forEach(function(it){
+    var n=CODE_NOTES[it.c];
+    if(n)add(n.cls==="bad"?"severe":"tip","代码调整提示："+it.c+" "+dispName(it),n.text,
+      n.cls==="bad"?"改用提示中的新代码后再填报。":"填报时按当地方案核对分组处理，编码本身按真实诊疗填写。");
+  });
+
   /* 联合编码未合并 */
   combinedDiagHits().forEach(function(h){
     add("severe","联合诊断编码未合并",h.a+"（"+h.ca+"）+ "+h.b+"（"+h.cb+"）应合并填报为「"+h.merged+"（"+h.code+"）」，分开填报影响分组。",
@@ -6083,7 +6138,7 @@ function renderAll(){
       '<div><span class="name">'+esc(dispName(main))+'</span>　<span class="code">'+esc(main.c)+'</span>'+
       (main.refined?' <span class="tag ok">已选细码</span>':(CODE_WARN[main.s]?' <span class="tag warn">需细化</span>':''))+
       (forbiddenReason(main)?' <span class="tag bad">不能作主诊断 · 进000组</span>':'')+
-      (state.suspected.indexOf(main.s)>=0?' <span class="tag bad">疑似诊断</span>':'')+'</div>'+
+      (state.suspected.indexOf(main.s)>=0?' <span class="tag bad">疑似诊断</span>':'')+codeNoteTag(main.c)+'</div>'+codeNoteLine(main.c)+
       (dispName(main)!==main.s?'<div class="libname">文本诊断：'+esc(main.s)+"</div>":"")+
       '<div style="margin-top:8px;font-size:13.5px">入院病情：'+condSelect(state.mainIdx,main)+
       ' <span class="evidence">1 有 · 2 临床未确定 · 3 情况不明 · 4 无（院内新发，不得作主诊断）</span> '+
@@ -6113,7 +6168,7 @@ function renderAll(){
     var d=x.d;
     var row="<tr><td><b>"+esc(dispName(d))+"</b>"+(dispName(d)!==d.s?'<div class="libname">文本：'+esc(d.s)+"</div>":"")+"</td><td class='code'>"+esc(d.c)+"</td><td>"+condSelect(x.i,d)+"</td><td><span class='tag "+(d.src==="提醒采纳"||d.src==="联合编码合并"||d.src==="编码库检索"?"info":"grey")+"'>"+esc(d.src)+"</span></td><td>"+
       (d.refined?'<span class="tag ok">已选细码</span> ':(CODE_WARN[d.s]?'<span class="tag warn">需细化</span> <span class="evidence">'+esc(CODE_WARN[d.s])+"</span> ":""))+
-      refineBtn("diag",x.i,d)+"</td></tr>";
+      codeNoteTag(d.c)+refineBtn("diag",x.i,d)+codeNoteLine(d.c)+"</td></tr>";
     if(state.openCand&&state.openCand.kind==="diag"&&state.openCand.idx===x.i)
       row+='<tr><td colspan="5">'+candBoxHtml("diag",x.i,d)+"</td></tr>";
     return row;
@@ -6131,7 +6186,7 @@ function renderAll(){
     }
     var row="<tr><td><b>"+esc(dispName(sg))+"</b>"+(dispName(sg)!==sg.s?'<div class="libname">文本：'+esc(sg.s)+"</div>":"")+"</td><td class='code'>"+esc(code)+"</td><td>"+
       (sg.refined?'<span class="tag ok">已选细码</span> ':(warn?'<span class="tag warn">请确认</span> <span class="evidence">'+esc(warn)+"</span> ":""))+
-      refineBtn("surg",si,sg)+"</td></tr>";
+      codeNoteTag(code)+refineBtn("surg",si,sg)+codeNoteLine(code)+"</td></tr>";
     if(state.openCand&&state.openCand.kind==="surg"&&state.openCand.idx===si)
       row+='<tr><td colspan="3">'+candBoxHtml("surg",si,sg)+"</td></tr>";
     return row;
@@ -6518,7 +6573,7 @@ function runIcdSearch(){
       var btns=icdKind==="diag"
         ?'<button class="btn small primary" data-add-main="'+esc(h[0])+'" type="button">设为主要诊断</button><button class="btn small" data-add-diag="'+esc(h[0])+'" type="button">加入其他诊断</button>'
         :'<button class="btn small primary" data-add-surg="'+esc(h[0])+'" type="button">加入手术操作</button>';
-      return '<div class="res-item"><span class="code">'+esc(h[0])+'</span><span class="nm">'+esc(h[1])+"</span>"+btns+"</div>";
+      return '<div class="res-item"><span class="code">'+esc(h[0])+'</span><span class="nm">'+esc(h[1])+"</span>"+codeNoteTag(h[0])+btns+codeNoteLine(h[0])+"</div>";
     }).join("");
 }
 $("icdSearch").addEventListener("input",runIcdSearch);
